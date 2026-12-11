@@ -81,3 +81,7 @@ The plugin sends the API key to `https://apis.opengateway.ai` when validating th
 New sessions default to the explicit **Bypass Permissions** unattended mode backed by OpenCode's build mode. In that mode Paseo automatically approves tool and permission prompts. Users can switch a session to a manual approval mode; the generated OpenCode configuration does not force wildcard permissions.
 
 OpenCode is launched with isolated XDG/config/cache/data/state directories under `%USERPROFILE%\.paseo\opengateway\opencode-home` so user-global OpenCode plugins and cached provider state do not affect this provider.
+
+## License
+
+MIT

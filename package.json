@@ -2,6 +2,7 @@
   "name": "paseo-opengateway",
   "version": "0.1.0",
   "description": "Use OpenGateway models in Paseo through an isolated OpenCode ACP provider.",
+  "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
@@ -11,6 +12,7 @@
     "paseo-plugin.json",
     "OVERVIEW.md",
     "README.md",
+    "LICENSE",
     "icon.svg",
     ".agents",
     "index.client.tsx",
