@@ -24,32 +24,32 @@ const isolatedEnv = {
 export default function contribute(server: PluginServerContext) {
   async function credentials() {
     const key = await readKey();
-    if (!key) throw new Error("OpenGateway 플러그인 설정에서 API 키를 등록하세요.");
+    if (!key) throw new Error("Add an API key in the OpenGateway plugin settings.");
     const models = await loadModels(key);
-    if (!models.length) throw new Error("이 키로 사용 가능한 채팅 모델이 없습니다.");
+    if (!models.length) throw new Error("No chat models are available for this key.");
     return { key, models, config: openCodeConfig(models) };
   }
   server.handle(statusRpc, async () => {
     const key = await readKey();
-    if (!key) return { configured: false, message: "API 키를 등록하세요." };
+    if (!key) return { configured: false, message: "Add an API key." };
     try {
       const models = await loadModels(key);
-      return { configured: true, message: models.length ? "연결됨" : "이 키로 사용 가능한 채팅 모델이 없습니다.", count: models.length };
+      return { configured: true, message: models.length ? "Connected" : "No chat models are available for this key.", count: models.length };
     } catch (error) {
-      return { configured: true, message: error instanceof Error ? error.message : "연결 확인에 실패했습니다." };
+      return { configured: true, message: error instanceof Error ? error.message : "Could not verify the connection." };
     }
   });
   server.handle(saveRpc, async ({ key }) => {
     const trimmed = key.trim();
-    if (!trimmed) throw new Error("API 키를 입력하세요.");
+    if (!trimmed) throw new Error("Enter an API key.");
     const models = await loadModels(trimmed);
     await saveKey(trimmed);
-    return { message: models.length ? "키가 저장되었습니다." : "키가 저장되었지만 사용 가능한 채팅 모델이 없습니다.", count: models.length };
+    return { message: models.length ? "Key saved." : "Key saved, but no chat models are available.", count: models.length };
   });
-  server.handle(deleteRpc, async () => { await deleteKey(); return { message: "키를 삭제했습니다." }; });
+  server.handle(deleteRpc, async () => { await deleteKey(); return { message: "Key deleted." }; });
 
   const acp = runAcpProvider({
-    id: "opengateway", label: "OpenGateway", description: "OpenCode를 통해 OpenGateway 모델 사용",
+    id: "opengateway", label: "OpenGateway", description: "Use OpenGateway models through OpenCode",
     icon: "icon.svg",
     command: ["opencode", "acp"],
     // First launch in the isolated home may resolve provider npm dependencies
@@ -83,12 +83,12 @@ export default function contribute(server: PluginServerContext) {
       return `${base}:credential:${await credentialRevision()}`;
     },
     async status(request) {
-      if (!request.launch) return { available: false, diagnostic: "OpenCode를 설치하세요." };
-      try { return await readKey() ? { available: true } : { available: false, diagnostic: "OpenGateway 플러그인 설정에서 API 키를 등록하세요." }; }
-      catch { return { available: false, diagnostic: "OpenGateway 자격 증명에 접근할 수 없습니다." }; }
+      if (!request.launch) return { available: false, diagnostic: "Install OpenCode." };
+      try { return await readKey() ? { available: true } : { available: false, diagnostic: "Add an API key in the OpenGateway plugin settings." }; }
+      catch { return { available: false, diagnostic: "Could not access the OpenGateway credential." }; }
     },
     async connect(request) {
-      if (!request.launch) throw new Error("OpenCode 실행 파일을 찾을 수 없습니다.");
+      if (!request.launch) throw new Error("Could not find the OpenCode executable.");
       const current = await credentials();
       const connection = await acp.connect({ ...request, launch: { ...request.launch, env: { ...request.launch.env, ...isolatedEnv, OPENGATEWAY_API_KEY: current.key, OPENCODE_CONFIG_CONTENT: current.config } } });
       return withSessionCredentials(connection, credentials);

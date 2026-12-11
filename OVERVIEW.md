@@ -2,13 +2,13 @@
 
 OpenGateway adds OpenGateway models to Paseo as a coding-agent provider. The provider runs through OpenCode ACP and appears as `opengateway` in Paseo's provider and model pickers.
 
-The plugin stores the OpenGateway API key in the current user's Windows DPAPI store at `~/.paseo/opengateway/credential.dpapi`. When the key is saved, the plugin validates it with OpenGateway's authenticated credits endpoint, discovers active text chat models, and refreshes the Paseo provider catalog. Each session rereads the saved key and model catalog before launch, so replacing or deleting the key affects new sessions without editing agent configuration.
+The plugin stores the OpenGateway API key in the current user's Windows DPAPI store at `%USERPROFILE%\.paseo\opengateway\credential.dpapi`. When the key is saved, the plugin validates it with OpenGateway's authenticated credits endpoint, discovers active text chat models, and refreshes the Paseo provider catalog. Each session rereads the saved key and model catalog before launch, so replacing or deleting the key affects new sessions without editing agent configuration.
 
-OpenCode runs with isolated XDG configuration, cache, data, and state directories under `~/.paseo/opengateway/opencode-home`. The generated OpenCode configuration references the API key as an environment variable; the key is not written into the OpenCode configuration. OpenCode and the Paseo provider process receive it only as runtime environment.
+OpenCode runs with isolated XDG configuration, cache, data, and state directories under `%USERPROFILE%\.paseo\opengateway\opencode-home`. The generated OpenCode configuration references the API key as an environment variable; the key is not written into the OpenCode configuration. OpenCode and the Paseo provider process receive it only as runtime environment.
 
 ## Setup
 
-The daemon host must be Windows, have the OpenCode CLI available on `PATH`, and have an OpenGateway API key. Enter the key in Paseo under Settings → Plugins → OpenGateway. The settings screen can save, validate, refresh, or delete the key. The integration has been exercised with OpenCode 1.19.6 and Paseo 0.18.1.
+The daemon host must be Windows, have the OpenCode CLI available on `PATH`, and have an OpenGateway API key. Enter the key in Paseo under Settings → Plugins → OpenGateway. The settings screen can save, validate, refresh, or delete the key.
 
 ## Data access and limits
 

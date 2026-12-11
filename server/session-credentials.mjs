@@ -13,7 +13,7 @@ export function withSessionCredentials(connection, credentials) {
       if (input.type !== 'session.open') return connection.send(input);
       const { key, models, config } = await credentials();
       if (!models.some(model => `opengateway/${model.id}` === input.config.model)) {
-        throw new Error('사용할 OpenGateway 모델을 목록에서 선택하세요.');
+        throw new Error('Select an OpenGateway model from the catalog.');
       }
       return connection.send({ ...input, config: { ...input.config, env: {
         ...input.config.env,

@@ -15,18 +15,18 @@ async function request(key, endpoint, fetcher) {
       signal: AbortSignal.timeout(15000),
     });
   } catch {
-    throw new GatewayError("network", "OpenGateway에 연결할 수 없습니다.");
+    throw new GatewayError("network", "Could not connect to OpenGateway.");
   }
   if (!response.ok) {
     const kind = response.status === 401 || response.status === 403 ? "auth"
       : response.status === 402 ? "balance" : "server";
-    const message = kind === "auth" ? "API 키 또는 모델 접근 권한을 확인하세요."
-      : kind === "balance" ? "OpenGateway 잔액을 확인하세요."
-      : `OpenGateway 모델 목록 오류 (${response.status}).`;
+    const message = kind === "auth" ? "Check the API key or model access."
+      : kind === "balance" ? "Check the OpenGateway balance."
+      : `OpenGateway model catalog error (${response.status}).`;
     throw new GatewayError(kind, message);
   }
   let body;
-  try { body = await response.json(); } catch { throw new GatewayError("server", "모델 목록 형식이 올바르지 않습니다."); }
+  try { body = await response.json(); } catch { throw new GatewayError("server", "The model catalog response was invalid."); }
   return body;
 }
 
@@ -69,10 +69,10 @@ export async function loadModels(key, fetcher = fetch) {
   // /models is public and can return 200 for an invalid credential. Verify
   // the key with the free authenticated endpoint before accepting its catalog.
   const credits = await request(key, "credits", fetcher);
-  if (credits?.key?.status === "suspended") throw new GatewayError("balance", "OpenGateway 키가 잔액 부족으로 일시 중지되었습니다.");
-  if (credits?.object !== "credits" || credits?.key?.status !== "active") throw new GatewayError("server", "키 상태 응답 형식이 올바르지 않습니다.");
+  if (credits?.key?.status === "suspended") throw new GatewayError("balance", "This OpenGateway key is suspended because of insufficient balance.");
+  if (credits?.object !== "credits" || credits?.key?.status !== "active") throw new GatewayError("server", "The key status response was invalid.");
   const body = await request(key, "models", fetcher);
-  if (!Array.isArray(body?.data)) throw new GatewayError("server", "모델 목록 형식이 올바르지 않습니다.");
+  if (!Array.isArray(body?.data)) throw new GatewayError("server", "The model catalog response was invalid.");
   const models = body.data.filter((model) => typeof model.id === "string" && model.id.includes("/")
     && model.status === "active" && model.endpoints?.includes("chat_completions")
     && model.modalities?.input?.includes("text") && model.modalities?.output?.includes("text")

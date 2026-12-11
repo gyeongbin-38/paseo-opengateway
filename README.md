@@ -1,6 +1,8 @@
-# Paseo OpenGateway provider
+# OpenGateway for Paseo
 
 A trusted Paseo plugin that exposes OpenGateway chat models as a normal Paseo provider. The provider runs through the OpenCode ACP interface, while the plugin owns credential storage, catalog discovery, and an isolated OpenCode home.
+
+Installing the plugin adds the `opengateway` provider to Paseo. After an API key is saved, OpenGateway models appear in Paseo's normal provider and model pickers; no manual custom-provider configuration is needed.
 
 ## Requirements
 
@@ -13,19 +15,13 @@ A trusted Paseo plugin that exposes OpenGateway chat models as a normal Paseo pr
 
 Plugins are trusted, unsandboxed code. Install this plugin only if you trust this repository and have reviewed the source.
 
-From a local checkout:
-
-```bash
-npm install
-npm run check
-paseo plugin install /absolute/path/to/paseo-opengateway
-```
-
-After the repository is pushed, a direct Git installation is also possible:
+Install directly from Git:
 
 ```bash
 paseo plugin install git:gyeongbin-38/paseo-opengateway
 ```
+
+Or paste `git:gyeongbin-38/paseo-opengateway` into the plugin source field under **Settings → Plugins** in Paseo.
 
 Then open **Settings → Plugins → OpenGateway**, enter the API key, and save it. Saving a key validates it against the OpenGateway catalog before it is stored. Delete is available from the same screen.
 
@@ -38,18 +34,27 @@ paseo provider diagnostic opengateway
 paseo provider models opengateway
 ```
 
-The provider should report `running` for the plugin and list models with `opengateway/` prefixes after a key is saved.
+The plugin should report `running`. Before a key is saved, the provider can report that configuration is required; after a key is saved, `paseo provider models opengateway` should list models with `opengateway/` prefixes.
 
 ## Agent setup skill
 
-The repository includes a reusable coding-agent skill at `.agents/skills/paseo-opengateway/SKILL.md`. It guides an agent through prerequisite checks, trust confirmation, installation or replacement, provider validation, and secret-safe API-key handoff. The skill never asks for or prints the API key.
+The repository includes a reusable coding-agent skill at `.agents/skills/paseo-opengateway/SKILL.md`. It guides an agent through prerequisite checks, trust confirmation, direct Git installation or replacement, provider validation, and secret-safe API-key handoff. The skill never asks for or prints the API key.
 
 To make it globally discoverable by agents that read the cross-agent skill layout, copy that directory to `~/.agents/skills/paseo-opengateway`. Project-scoped agents can use it directly from this repository.
 
 ## Development
 
+Use a local checkout only for development or source review:
+
 ```bash
 npm install
+npm run check
+paseo plugin install /absolute/path/to/paseo-opengateway
+```
+
+Useful commands:
+
+```bash
 npm run typecheck
 npm test
 npm run check

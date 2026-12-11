@@ -8,14 +8,14 @@ const defaultDirectory = join(homedir(), ".paseo", "opengateway");
 const script = (mode: "protect" | "unprotect") => `$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Security; $inputText=[Console]::In.ReadToEnd(); $bytes=[Convert]::FromBase64String($inputText); $result=[Security.Cryptography.ProtectedData]::${mode === "protect" ? "Protect" : "Unprotect"}($bytes,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser); [Console]::Out.Write([Convert]::ToBase64String($result))`;
 
 async function crypt(mode: "protect" | "unprotect", data: Buffer): Promise<Buffer> {
-  if (process.platform !== "win32") throw new Error("이 설정은 Windows 호스트에서만 사용할 수 있습니다.");
+  if (process.platform !== "win32") throw new Error("This plugin can protect credentials only on Windows hosts.");
   return new Promise((resolve, reject) => {
     const child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script(mode)], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
     let output = "";
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (chunk: string) => { output += chunk; });
-    child.on("error", () => reject(new Error("Windows 자격 증명 저장소를 사용할 수 없습니다.")));
-    child.on("close", (code) => code === 0 ? resolve(Buffer.from(output, "base64")) : reject(new Error("Windows 자격 증명 처리에 실패했습니다.")));
+    child.on("error", () => reject(new Error("The Windows credential store is unavailable.")));
+    child.on("close", (code) => code === 0 ? resolve(Buffer.from(output, "base64")) : reject(new Error("Windows credential processing failed.")));
     child.stdin.on("error", () => {});
     child.stdin.end(data.toString("base64"));
   });
@@ -27,7 +27,7 @@ export async function credentialRevision(directory = defaultDirectory): Promise<
     return createHash("sha256").update(encrypted).digest("hex");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return "absent";
-    throw new Error("저장된 OpenGateway 키 상태를 확인할 수 없습니다.");
+    throw new Error("Could not inspect the saved OpenGateway key state.");
   }
 }
 
@@ -36,7 +36,7 @@ export async function readKey(directory = defaultDirectory): Promise<string | nu
   let encrypted: Buffer;
   try { encrypted = await readFile(file); } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw new Error("저장된 OpenGateway 키를 읽을 수 없습니다.");
+    throw new Error("Could not read the saved OpenGateway key.");
   }
   return (await crypt("unprotect", encrypted)).toString("utf8");
 }
