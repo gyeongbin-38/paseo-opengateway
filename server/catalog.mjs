@@ -87,7 +87,10 @@ export async function loadModels(key, fetcher = fetch) {
   return models;
 }
 
-export function openCodeConfig(models) {
+export function openCodeConfig(models, options = {}) {
+  const baseURL = options.baseURL ?? BASE_URL;
+  const apiKeyVariable = options.apiKeyVariable ?? "OPENGATEWAY_API_KEY";
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(apiKeyVariable)) throw new Error("Invalid API key environment variable name.");
   return JSON.stringify({
     $schema: "https://opencode.ai/config.json",
     // Snapshots run `git add .`/`git write-tree` over the whole workspace before
@@ -98,7 +101,7 @@ export function openCodeConfig(models) {
     enabled_providers: ["opengateway"],
     provider: { opengateway: {
       npm: "@ai-sdk/openai-compatible", name: "OpenGateway",
-      options: { baseURL: BASE_URL, apiKey: "{env:OPENGATEWAY_API_KEY}" },
+      options: { baseURL, apiKey: `{env:${apiKeyVariable}}` },
       models: Object.fromEntries(models.map(({ id, context, output }) => [id, {
         name: id,
         // OpenCode 1.x rejects a partial limit. Omit it when no trustworthy

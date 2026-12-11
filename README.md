@@ -74,11 +74,13 @@ Do not commit `node_modules` or real credentials.
 
 ## Security and data flow
 
-The API key is encrypted with Windows DPAPI for the current Windows user and stored at `%USERPROFILE%\.paseo\opengateway\credential.dpapi`. Plaintext exists only in the plugin process and in the isolated child process environment used to launch OpenCode.
+The API key is encrypted with Windows DPAPI for the current Windows user and stored at `%USERPROFILE%\.paseo\opengateway\credential.dpapi`. The plaintext key is kept in the plugin server process. OpenCode does **not** receive the real key in its process environment or configuration; it receives only a random token for a loopback credential broker owned by the plugin. The broker attaches the real key to upstream HTTPS requests, accepts only the minimal `/v1/chat/completions` and `/v1/models` endpoint surface, and closes with the provider connection.
 
-The plugin sends the API key to `https://apis.opengateway.ai` when validating the key or discovering models. It reads public model metadata from `https://models.dev/api.json`. Agent prompts, tool output, and workspace content sent to the provider are processed by OpenCode and the selected OpenGateway model according to those services' terms.
+DPAPI protects the key at rest. It is not a sandbox against malicious code already running as the same Windows user, so treat approved shell commands, MCP servers, workspaces, and models as trusted. The broker prevents the key from becoming ambient OpenCode environment data, but it does not make an untrusted agent safe.
 
-New sessions default to the explicit **Bypass Permissions** unattended mode backed by OpenCode's build mode. In that mode Paseo automatically approves tool and permission prompts. Users can switch a session to a manual approval mode; the generated OpenCode configuration does not force wildcard permissions.
+The plugin sends the API key to `https://apis.opengateway.ai` when validating the key, discovering models, or proxying model requests. It reads public model metadata from `https://models.dev/api.json` without sending the key. Agent prompts, tool output, and workspace content sent to the provider are processed by OpenCode and the selected OpenGateway model according to those services' terms.
+
+The provider offers an explicit **Bypass Permissions** unattended mode backed by OpenCode's build mode, but does not select it by default. In that mode Paseo automatically approves tool and permission prompts. Use it only when the workspace, model, MCP servers, and plugins are trusted. Users can switch a session to a manual approval mode; the generated OpenCode configuration does not force wildcard permissions.
 
 OpenCode is launched with isolated XDG/config/cache/data/state directories under `%USERPROFILE%\.paseo\opengateway\opencode-home` so user-global OpenCode plugins and cached provider state do not affect this provider.
 

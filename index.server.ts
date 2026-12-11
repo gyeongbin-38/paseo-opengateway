@@ -6,7 +6,8 @@ import { deleteRpc, saveRpc, statusRpc } from "./shared/rpc";
 import { credentialRevision, deleteKey, readKey, saveKey } from "./server/vault";
 import { installation } from "./server/installation";
 import { loadModels, openCodeConfig } from "./server/catalog.mjs";
-import { withSessionCredentials } from "./server/session-credentials.mjs";
+import { startOpenGatewayProxy } from "./server/gateway-proxy.mjs";
+import { withSessionCredentials, withoutControlledEnv } from "./server/session-credentials.mjs";
 
 // The user's global opencode config can load slow or hanging plugins (e.g. npm
 // plugins resolved at startup), which pushes ACP initialize past the probe
@@ -20,14 +21,15 @@ const isolatedEnv = {
   XDG_CACHE_HOME: join(opencodeHome, "cache"),
   XDG_STATE_HOME: join(opencodeHome, "state"),
 };
+const PROXY_KEY_VARIABLE = "OPENGATEWAY_PROXY_KEY";
 
 export default function contribute(server: PluginServerContext) {
-  async function credentials() {
+  async function credentialMaterial() {
     const key = await readKey();
     if (!key) throw new Error("Add an API key in the OpenGateway plugin settings.");
     const models = await loadModels(key);
     if (!models.length) throw new Error("No chat models are available for this key.");
-    return { key, models, config: openCodeConfig(models) };
+    return { key, models };
   }
   server.handle(statusRpc, async () => {
     const key = await readKey();
@@ -63,12 +65,11 @@ export default function contribute(server: PluginServerContext) {
           description: "Auto-approves tool and permission prompts in build mode.",
         },
         nativeMode: "build",
-        default: true,
       },
     },
     transformers: [{
       async discover(catalog) {
-        const current = await credentials();
+        const current = await credentialMaterial();
         const models: { id: string; label: string }[] = current.models.map((model: { id: string }) => ({ id: `opengateway/${model.id}`, label: model.id }));
         return { ...catalog, models, defaultModel: models.some((model) => model.id === catalog.defaultModel) ? catalog.defaultModel : undefined };
       },
@@ -89,9 +90,46 @@ export default function contribute(server: PluginServerContext) {
     },
     async connect(request) {
       if (!request.launch) throw new Error("Could not find the OpenCode executable.");
-      const current = await credentials();
-      const connection = await acp.connect({ ...request, launch: { ...request.launch, env: { ...request.launch.env, ...isolatedEnv, OPENGATEWAY_API_KEY: current.key, OPENCODE_CONFIG_CONTENT: current.config } } });
-      return withSessionCredentials(connection, credentials);
+      const material = await credentialMaterial();
+      const proxy = await startOpenGatewayProxy({ key: material.key });
+      const sessionConfig = ({ models }: { models: { id: string }[] }) => ({
+        models,
+        env: {
+          [PROXY_KEY_VARIABLE]: proxy.token,
+          OPENCODE_CONFIG_CONTENT: openCodeConfig(models, { baseURL: proxy.baseUrl, apiKeyVariable: PROXY_KEY_VARIABLE }),
+        },
+      });
+      const refreshCredentials = async () => {
+        const current = await credentialMaterial();
+        proxy.setKey(current.key);
+        return sessionConfig(current);
+      };
+      try {
+        const initial = sessionConfig(material);
+        const connection = await acp.connect({
+          ...request,
+          launch: {
+            ...request.launch,
+            env: {
+              ...withoutControlledEnv(request.launch.env),
+              ...isolatedEnv,
+              ...initial.env,
+            },
+          },
+        });
+        const close = connection.close.bind(connection);
+        const brokeredConnection = {
+          ...connection,
+          async close() {
+            try { await close(); }
+            finally { await proxy.close().catch(() => {}); }
+          },
+        };
+        return withSessionCredentials(brokeredConnection, refreshCredentials);
+      } catch (error) {
+        await proxy.close().catch(() => {});
+        throw error;
+      }
     },
   });
   return () => {};

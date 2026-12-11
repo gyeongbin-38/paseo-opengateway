@@ -23,6 +23,15 @@ test("catalog is authenticated and only includes supported active chat models", 
   assert.deepEqual(parsed.provider.opengateway.models["vendor/model"].limit, { context: 1000, output: 250 });
 });
 
+test("brokered OpenCode config uses only the local broker and broker token reference", () => {
+  const parsed = JSON.parse(openCodeConfig([{ id: "vendor/model", context: 1000 }], {
+    baseURL: "http://127.0.0.1:45678/v1",
+    apiKeyVariable: "OPENGATEWAY_PROXY_KEY",
+  }));
+  assert.equal(parsed.provider.opengateway.options.baseURL, "http://127.0.0.1:45678/v1");
+  assert.equal(parsed.provider.opengateway.options.apiKey, "{env:OPENGATEWAY_PROXY_KEY}");
+});
+
 test("missing output limits are filled from models.dev without sending the key", async () => {
   const { max_output_tokens: _omitted, ...withoutOutput } = model;
   const authorization = [];
