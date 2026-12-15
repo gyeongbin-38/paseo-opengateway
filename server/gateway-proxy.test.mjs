@@ -99,7 +99,7 @@ test("broker exposes only the minimal OpenCode endpoint surface", async (t) => {
   for (const [method, path] of [
     ["POST", "/credits"],
     ["GET", "/chat/completions"],
-    ["POST", "/responses"],
+    ["GET", "/responses"],
     ["GET", "/../credits"],
   ]) {
     const response = await fetch(`${proxy.baseUrl}${path}`, { method, headers });
@@ -110,4 +110,8 @@ test("broker exposes only the minimal OpenCode endpoint surface", async (t) => {
   const models = await fetch(`${proxy.baseUrl}/models`, { headers });
   assert.equal(models.status, 200);
   assert.equal(upstreamCalls, 1);
+
+  const responses = await fetch(`${proxy.baseUrl}/responses`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ model: "openai/gpt-6.3-astra", input: [] }) });
+  assert.equal(responses.status, 200);
+  assert.equal(upstreamCalls, 2);
 });

@@ -44,7 +44,7 @@ function endpointPath(pathname, basePath) {
 
 function allowedEndpoint(method, pathname, basePath) {
   const endpoint = endpointPath(pathname, basePath);
-  return (method === "POST" && endpoint === "/chat/completions")
+  return (method === "POST" && (endpoint === "/chat/completions" || endpoint === "/responses"))
     || (method === "GET" && endpoint === "/models");
 }
 

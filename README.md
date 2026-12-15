@@ -4,6 +4,10 @@ A trusted Paseo plugin that exposes OpenGateway chat models as a normal Paseo pr
 
 Installing the plugin adds the `opengateway` provider to Paseo. After an API key is saved, OpenGateway models appear in Paseo's normal provider and model pickers; no manual custom-provider configuration is needed.
 
+## Model support
+
+Both chat-completions models and Responses-only models are supported. Models that the gateway exposes only through the Responses API — such as the GPT-6.x codex series (`openai/gpt-6.3-astra`, `openai/gpt-6.2-astra`, `openai/gpt-5.6`, and similar) — are routed through OpenCode's native OpenAI Responses runtime, while dual-endpoint and chat-only models use the OpenAI-compatible chat-completions runtime. Reasoning and temperature capabilities are filled in from public models.dev metadata when the gateway catalog does not report them.
+
 ## Requirements
 
 - A Windows Paseo daemon host. The credential vault uses Windows DPAPI `CurrentUser` protection and is not portable to other operating systems.
@@ -74,7 +78,7 @@ Do not commit `node_modules` or real credentials.
 
 ## Security and data flow
 
-The API key is encrypted with Windows DPAPI for the current Windows user and stored at `%USERPROFILE%\.paseo\opengateway\credential.dpapi`. The plaintext key is kept in the plugin server process. OpenCode does **not** receive the real key in its process environment or configuration; it receives only a random token for a loopback credential broker owned by the plugin. The broker attaches the real key to upstream HTTPS requests, accepts only the minimal `/v1/chat/completions` and `/v1/models` endpoint surface, and closes with the provider connection.
+The API key is encrypted with Windows DPAPI for the current Windows user and stored at `%USERPROFILE%\.paseo\opengateway\credential.dpapi`. The plaintext key is kept in the plugin server process. OpenCode does **not** receive the real key in its process environment or configuration; it receives only a random token for a loopback credential broker owned by the plugin. The broker attaches the real key to upstream HTTPS requests, accepts only the minimal `/v1/chat/completions`, `/v1/responses`, and `/v1/models` endpoint surface, and closes with the provider connection.
 
 DPAPI protects the key at rest. It is not a sandbox against malicious code already running as the same Windows user, so treat approved shell commands, MCP servers, workspaces, and models as trusted. The broker prevents the key from becoming ambient OpenCode environment data, but it does not make an untrusted agent safe.
 
