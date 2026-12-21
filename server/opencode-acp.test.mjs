@@ -10,7 +10,8 @@ import { tmpdir } from 'node:os';
 import { openCodeConfig } from './catalog.mjs';
 import { startOpenGatewayProxy } from './gateway-proxy.mjs';
 
-const executable = join(process.env.APPDATA || '', 'npm', 'node_modules', 'opencode-ai', 'bin', 'opencode.exe');
+import { findOpenCode } from './setup.mjs';
+const executable = findOpenCode(process.env, existsSync, true) ?? join(process.env.APPDATA || '', 'npm', 'node_modules', 'opencode-ai', 'bin', 'opencode.exe');
 test('OpenCode ACP advertises and selects the exact OpenGateway model without inference', { skip: !existsSync(executable), timeout: 180000 }, async () => {
   const directory = await mkdtemp(join(tmpdir(), 'opengateway-acp-test-'));
   const upstreamAuthorizations = [];

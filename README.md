@@ -4,30 +4,41 @@ A trusted Paseo plugin that exposes OpenGateway chat models as a normal Paseo pr
 
 Installing the plugin adds the `opengateway` provider to Paseo. After an API key is saved, OpenGateway models appear in Paseo's normal provider and model pickers; no manual custom-provider configuration is needed.
 
+## Quick start · 빠른 설치
+
+Use a Windows host running Paseo 0.18.1 or later. Check the app version before installing. Plugins run with host permissions, so review the source first.
+
+1. On the host, run `opencode --version`. If OpenCode is missing, run `winget install --id SST.opencode -e` in PowerShell and restart Paseo.
+2. In **Settings → Plugins**, add the source `git:gyeongbin-38/paseo-opengateway`.
+3. Open **Settings → Plugins → OpenGateway**. Look for **Found on the host PATH**, paste your API key into the masked field, and select **Verify and save**. No environment variable is needed.
+4. When **Connected** and the model count appear, create an agent and choose **OpenGateway** and a model. Verification checks key status and model availability. Sending a prompt can incur charges.
+
+### 한국어 안내
+
+1. Windows 호스트의 Paseo 버전이 0.18.1 이상인지 확인하세요. 플러그인은 호스트 권한으로 실행되므로 설치 전에 소스를 확인하세요.
+2. PowerShell에서 `opencode --version`을 실행하세요. 명령을 찾지 못하면 `winget install --id SST.opencode -e`로 설치하고 Paseo를 완전히 종료한 뒤 다시 여세요.
+3. **Settings → Plugins**의 설치 소스에 `git:gyeongbin-38/paseo-opengateway`를 붙여 넣으세요.
+4. **Settings → Plugins → OpenGateway**에서 **Found on the host PATH**를 확인하고 API 키를 입력한 뒤 **Verify and save**를 선택하세요. 환경변수 설정은 필요 없습니다.
+5. **Connected**와 모델 수가 표시되면 새 에이전트에서 **OpenGateway**와 모델을 선택하세요. 키 확인은 인증 상태와 모델 목록을 조회합니다. 실제 메시지 전송에는 요금이 발생할 수 있습니다.
+
+| Symptom / 증상 | Action / 해결 방법 |
+|---|---|
+| Requires Paseo >=0.18.1 | Update Paseo and reinstall the plugin. Paseo를 업데이트한 뒤 플러그인을 다시 설치하세요. |
+| OpenCode missing | Check PATH on the daemon host and restart Paseo. 원격 사용 시 서버 컴퓨터에 설치하세요. |
+| Key rejected or suspended | Check key permissions and balance. 키 권한과 잔액을 확인하세요. |
+| No models | Select Refresh. 모델 접근 권한을 확인하고 Refresh를 누르세요. |
+
 ## Model support
 
 Both chat-completions models and Responses-only models are supported. Models that the gateway exposes only through the Responses API — such as the GPT-6.x codex series (`openai/gpt-6.3-astra`, `openai/gpt-6.2-astra`, `openai/gpt-5.6`, and similar) — are routed through OpenCode's native OpenAI Responses runtime, while dual-endpoint and chat-only models use the OpenAI-compatible chat-completions runtime. Reasoning and temperature capabilities are filled in from public models.dev metadata when the gateway catalog does not report them.
 
-## Requirements
-
-- A Windows Paseo daemon host. The credential vault uses Windows DPAPI `CurrentUser` protection and is not portable to other operating systems.
-- Paseo 0.18.1 or newer.
-- OpenCode CLI available on the daemon host command path. Check with `opencode --version` before installing the plugin.
-- An OpenGateway API key. Do not send the key to an agent or paste it into a shell command; enter it only in the plugin settings screen.
-
-## Install
-
-Plugins are trusted, unsandboxed code. Install this plugin only if you trust this repository and have reviewed the source.
+## Optional CLI installation and checks
 
 Install directly from Git:
 
 ```bash
 paseo plugin install git:gyeongbin-38/paseo-opengateway
 ```
-
-Or paste `git:gyeongbin-38/paseo-opengateway` into the plugin source field under **Settings → Plugins** in Paseo.
-
-Then open **Settings → Plugins → OpenGateway**, enter the API key, and save it. Saving a key validates it against the OpenGateway catalog before it is stored. Delete is available from the same screen.
 
 Validate the installation:
 

@@ -1,3 +1,4 @@
+import { findOpenCode, verifyAndSave } from "./server/setup.mjs";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { runAcpProvider } from "@getpaseo/plugin/server/acp";
 import { homedir } from "node:os";
@@ -32,22 +33,18 @@ export default function contribute(server: PluginServerContext) {
     return { key, models };
   }
   server.handle(statusRpc, async () => {
+    const host = { windows: process.platform === "win32", openCode: Boolean(findOpenCode()) };
+    if (!host.windows) return { ...host, configured: false, message: "Use a Windows Paseo host for encrypted key storage." };
     const key = await readKey();
-    if (!key) return { configured: false, message: "Add an API key." };
+    if (!key) return { ...host, configured: false, message: "Add an API key." };
     try {
       const models = await loadModels(key);
-      return { configured: true, message: models.length ? "Connected" : "No chat models are available for this key.", count: models.length };
+      return { ...host, configured: true, message: models.length ? "Connected" : "No chat models are available for this key.", count: models.length };
     } catch (error) {
-      return { configured: true, message: error instanceof Error ? error.message : "Could not verify the connection." };
+      return { ...host, configured: true, message: error instanceof Error ? error.message : "Could not verify the connection." };
     }
   });
-  server.handle(saveRpc, async ({ key }) => {
-    const trimmed = key.trim();
-    if (!trimmed) throw new Error("Enter an API key.");
-    const models = await loadModels(trimmed);
-    await saveKey(trimmed);
-    return { message: models.length ? "Key saved." : "Key saved, but no chat models are available.", count: models.length };
-  });
+  server.handle(saveRpc, ({ key }) => verifyAndSave(key, loadModels, saveKey));
   server.handle(deleteRpc, async () => { await deleteKey(); return { message: "Key deleted." }; });
 
   const acp = runAcpProvider({
